@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=riaplay
+Comment=Navidrome client
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/riaplay %u
+Terminal=false
+Type=Application
+Icon=riaplay
+Categories=Utility;
+StartupWMClass=riaplay
+
+ 
