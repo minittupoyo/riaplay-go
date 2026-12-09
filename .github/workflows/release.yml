@@ -1,0 +1,44 @@
+name: release
+
+# v1.2.3 のようなタグを push すると、ビルドしてリリースを作る。
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  verify:
+    name: バージョン確認
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: タグとアプリのバージョンが一致しているか
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(jq -r .version frontend/package.json)
+          echo "tag=$tag package.json=$pkg"
+          [ "$pkg" = "$tag" ] || { echo "::error::バージョンがタグ($tag)と一致しません"; exit 1; }
+
+  build:
+    needs: verify
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ github.ref_name }}
+    secrets: inherit # DISCORD_CLIENT_ID を渡す
+
+  publish:
+    name: リリースを作成
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: リリースを作成
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --generate-notes --title "$GITHUB_REF_NAME"

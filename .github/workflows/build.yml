@@ -1,0 +1,61 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call: # release.yml から呼ぶ
+    inputs:
+      version:
+        type: string
+        default: dev
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+        working-directory: frontend
+      - run: bun run build
+        working-directory: frontend
+
+      - run: go vet .
+      - run: go test .
+
+      - name: Wails CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+
+      - name: ビルド
+        shell: bash
+        working-directory: build
+        env:
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+        run: |
+          wails3 generate syso -arch amd64 -icon windows/icon.ico -manifest windows/wails.exe.manifest -info windows/info.json -out ../wails_windows_amd64.syso
+          cd ..
+          go build -tags production -trimpath -buildvcs=false \
+            -ldflags "-w -s -H windowsgui -X main.version=${{ inputs.version || 'dev' }} -X main.discordClientID=${DISCORD_CLIENT_ID}" \
+            -o bin/riaplay.exe
+
+      - name: zip
+        shell: pwsh
+        run: Compress-Archive -Path bin/riaplay.exe -DestinationPath riaplay-windows-amd64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: riaplay-windows
+          path: riaplay-windows-amd64.zip
+          if-no-files-found: error
