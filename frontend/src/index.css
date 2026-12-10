@@ -121,23 +121,12 @@ button:not(:disabled),
   mask-image: linear-gradient(to bottom, transparent 0, #000 1.5rem, #000 calc(100% - 4rem), transparent 100%);
 }
 
-/* 間奏は、その行に来たときだけ表示する（高さを滑らかに開閉して周囲の行が跳ねないようにする） */
-.lyric-line.interlude {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 1;
-  padding: 0;
-  transition: grid-template-rows 0.65s cubic-bezier(0.4, 0, 0.2, 1);
-}
-/* closing: 終了の少し前から、ドットが消え始めるのと同時に閉じ始める */
-.lyric-line.interlude.active:not(.closing) { grid-template-rows: 1fr; }
-/* 閉じるときはトランジションなし(ドットは消え済み。動きは行のスクロールに任せる) */
-.lyric-line.interlude.closing { transition: none; }
-.lyric-collapse { overflow: hidden; min-height: 0; }
+/* 間奏の行は高さを固定し、ドットの出入りは transform と opacity だけで行う(レイアウトを動かさない) */
+.lyric-line.interlude { opacity: 1; padding: 0; }
 .lyric-dots {
   display: flex;
   gap: 0.5rem;
-  padding: 0.7rem 0;
+  padding: 0.2rem 0;
   transform-origin: left center;
   opacity: 0;
 }

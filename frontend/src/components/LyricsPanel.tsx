@@ -148,9 +148,7 @@ export const LyricsPanel = forwardRef<HTMLElement, { client: SubsonicClient; ove
                             {line.sub && !above && <span className="lyric-text lyric-sub">{line.sub}</span>}
                           </>
                         ) : (
-                          <div className="lyric-collapse">
-                            <span className="lyric-dots"><i /><i /><i /></span>
-                          </div>
+                          <span className="lyric-dots"><i /><i /><i /></span>
                         )}
                       </li>
                     ))}

@@ -19,7 +19,6 @@ const STAGGER_MS = 55; // 現在行から 1 行離れるごとの遅れ
 const STAGGER_MAX = 8; // 遅れを付ける行数の上限
 const SCROLL_EASE = "cubic-bezier(.3,.7,.2,1)";
 const INTERLUDE_EXIT = 0.8; // 間奏の終了の何秒前からドットが消え始める
-const INTERLUDE_COLLAPSE = 0.45; // 間奏の終了の何秒前から行を閉じ、次の行へスクロールし始める
 
 export interface LyricLine {
   li: HTMLElement;
@@ -50,9 +49,6 @@ export class LyricsAnimator {
   private states: State[];
   private blurs: number[];
   private interludes = new Map<number, Interlude>();
-  private settleUntil = 0;
-  private closing = false; // 間奏が閉じ始めている（スクロール先を次の行にする）
-  private collapseShift = 0; // 間奏行を即座に閉じて詰まった高さ（後続の行の動き出しを元の位置から始める）
   private first = true;
 
   private blocked = false;
@@ -131,11 +127,9 @@ export class LyricsAnimator {
     if (a !== this.active || immediate) {
       this.setActive(a, t);
       this.scroller.classList.add("auto-scrolling"); // スクロールで行がカーソルの下に来ても、ホバー扱いにしない
-      this.settleUntil = now + 600; // 間奏行の高さが開閉し終えるまで、スクロール先を追従させる
       this.scrollToActive(this.first);
       this.first = false;
     }
-    if (now < this.settleUntil && !this.blocked) this.retarget();
     if (a >= 0) this.updateActive(a, t, dt, immediate);
 
     this.raf = requestAnimationFrame(this.tick);
@@ -152,7 +146,6 @@ export class LyricsAnimator {
 
   private setActive(a: number, t: number) {
     this.active = a;
-    this.closing = false;
     if (a >= 0) this.lastActive = a;
     for (let i = 0; i < this.lines.length; i++) {
       const line = this.lines[i];
@@ -209,14 +202,6 @@ export class LyricsAnimator {
       st.fading = true;
       st.appear.tune(2.4, 1);
     }
-    if (remaining < INTERLUDE_COLLAPSE && !this.closing) {
-      // ドットがほぼ消えてから行を即座に閉じ、通常の行送りと同じ時間差スクロールで次の行へ向かわせる
-      this.closing = true;
-      this.collapseShift = line.li.offsetHeight;
-      line.li.classList.add("closing");
-      this.scrollToActive(false);
-      this.collapseShift = 0;
-    }
     st.appear.goal = fadingOut ? 0 : 1;
     if (immediate && !fadingOut) st.appear.reset(1);
     const ap = clamp(st.appear.step(dt), 0, 1);
@@ -242,7 +227,6 @@ export class LyricsAnimator {
     st.appear.tune(2.2, 0.85);
     st.appear.reset(0);
     st.fading = false;
-    this.lines[i].li.classList.remove("closing");
     st.scale.forEach((sp) => sp.reset(0.75));
     st.opacity.forEach((sp) => sp.reset(0.3));
     const g = this.lines[i].group;
@@ -261,9 +245,7 @@ export class LyricsAnimator {
 
   /** 現在行を中央に置くスクロール位置（全行終了後は末尾、開始前は先頭） */
   private computeTarget(): number {
-    // 間奏が閉じ始めたら、中心にする行は次の行
-    const focus = this.closing ? Math.min(this.active + 1, this.lines.length - 1) : this.active;
-    const line = focus >= 0 ? this.lines[focus] : undefined;
+    const line = this.active >= 0 ? this.lines[this.active] : undefined;
     const max = Math.max(0, this.scroller.scrollHeight - this.scroller.clientHeight);
     let to: number;
     if (line) {
@@ -292,11 +274,6 @@ export class LyricsAnimator {
     this.scrollTo(this.computeTarget(), !instant);
   }
 
-  /** 間奏行などの高さが変化している間、スクロール先を追従させる（各行の動きは既存の時間差に任せる） */
-  private retarget() {
-    this.scrollTo(this.computeTarget(), false);
-  }
-
   /** 現在の ty（時間差アニメーションで付いている見た目のずれ）。レイアウトには影響しない */
   private shiftOf(el: HTMLElement) {
     const t = getComputedStyle(el).transform;
@@ -321,7 +298,7 @@ export class LyricsAnimator {
       if (!visible) { this.shifts[i] = undefined; return; }
       // 進む向きに対して、現在行が先頭で、その後ろの行ほど遅れて動く
       const lag = d > 0 ? Math.max(0, i - ref) : Math.max(0, ref - i);
-      this.shifts[i] = animate(l.li, [{ transform: `translateY(${d + starts[i] + (i > ref ? this.collapseShift : 0)}px)` }, { transform: "none" }], {
+      this.shifts[i] = animate(l.li, [{ transform: `translateY(${d + starts[i]}px)` }, { transform: "none" }], {
         duration: SCROLL_MS,
         delay: Math.min(lag, STAGGER_MAX) * STAGGER_MS,
         easing: SCROLL_EASE,
