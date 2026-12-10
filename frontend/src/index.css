@@ -82,21 +82,14 @@ button:not(:disabled),
 .lyric-sub { font-size: 0.62em; font-weight: 500; line-height: 1.35; opacity: 0.75; }
 
 /* ---- 再生中画面 ---- */
-/* 背景: ジャケットを大きくぼかし、彩度を上げた画像を重ねて、ゆっくり動かす */
+/* 背景: ジャケットを大きくぼかして彩度を上げる */
 .np-bg { position: absolute; inset: 0; overflow: hidden; background: #18181b; }
 .np-bg img {
   position: absolute;
+  width: 130%; max-width: none; height: 130%; left: -15%; top: -15%;
   object-fit: cover;
-  filter: blur(64px) saturate(2.4) brightness(0.95);
-  will-change: transform;
+  filter: blur(48px) saturate(2.2);
 }
-.np-bg-a { width: 130%; height: 130%; left: -15%; top: -20%; animation: np-drift-a 38s ease-in-out infinite alternate; }
-.np-bg-b { width: 90%; height: 90%; right: -25%; bottom: -30%; opacity: 0.85; transform: rotate(180deg); animation: np-drift-b 46s ease-in-out infinite alternate; }
-.np-bg-c { width: 70%; height: 70%; left: 15%; top: 20%; opacity: 0.6; transform: rotate(90deg); animation: np-drift-c 52s ease-in-out infinite alternate; }
-@keyframes np-drift-a { from { transform: translate(0, 0) rotate(0deg) scale(1); } to { transform: translate(6%, 4%) rotate(12deg) scale(1.12); } }
-@keyframes np-drift-b { from { transform: rotate(180deg) translate(0, 0) scale(1); } to { transform: rotate(150deg) translate(-8%, 6%) scale(1.2); } }
-@keyframes np-drift-c { from { transform: rotate(90deg) translate(0, 0) scale(1); } to { transform: rotate(130deg) translate(10%, -8%) scale(1.15); } }
-html.no-motion .np-bg img { animation: none; }
 
 /* ジャケットに重ねる操作: ホバー（またはキーボードフォーカス・タップで固定）したときだけ見せる */
 .np-controls { opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
@@ -172,9 +165,7 @@ html.no-motion *, html.no-motion *::before, html.no-motion *::after {
   scroll-behavior: auto !important;
 }
 
-/* 軽量モード: backdrop-filter と背景の動きを止める(半透明の面は不透明に寄せる) */
+/* 軽量モード: backdrop-filter を止める(半透明の面は不透明に寄せる) */
 html.lite [class*="backdrop-blur"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 html.lite [class*="bg-neutral-800/"] { background-color: rgb(38 38 38 / 0.97) !important; }
-html.lite .np-bg img { animation: none !important; will-change: auto; filter: blur(40px) saturate(2.2); }
-html.lite .np-bg-a { transform: none; }
 html.lite .lyric-skel-bar { animation: none; }
